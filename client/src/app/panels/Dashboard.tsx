@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   Database,
@@ -42,6 +43,7 @@ function StatusPill({
   title?: string;
   onOpen?: () => void;
 }) {
+  const { t } = useTranslation();
   const body = (
     <>
       <span className="dot" aria-hidden />
@@ -54,7 +56,7 @@ function StatusPill({
       <button
         type="button"
         className={`status-pill status-pill-link ${state}`}
-        title={title ? `${title}\nClick to open` : "Click to open"}
+        title={title ? `${title}\n${t("common.clickToOpen")}` : t("common.clickToOpen")}
         onClick={onOpen}
       >
         {body}
@@ -79,6 +81,7 @@ export function Dashboard({
   onRefresh: (silent?: boolean) => void | Promise<void>;
   onNavigate: (tab: TabId) => void;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState("");
   const [defProgress, setDefProgress] = useState(0);
@@ -113,7 +116,7 @@ export function Dashboard({
     setCmdLogs([]);
     setDefProgress(5);
     setDefStreaming(true);
-    setBusy("Updating virus definitions…");
+    setBusy(t("dashboard.updatingDefs"));
     const es = new EventSource("/api/actions/freshclam-stream");
     freshEsRef.current = es;
     es.onmessage = (ev) => {
@@ -155,11 +158,11 @@ export function Dashboard({
             });
           }
           setCmdLogs(tl);
-          setLog((prev) => prev + `\n--- finished (code ${m.code ?? "?"}) ---\n`);
+          setLog((prev) => prev + `\n--- ${t("dashboard.finished")} (code ${m.code ?? "?"}) ---\n`);
           void onRefresh(true);
         }
       } catch {
-        setLog((p) => p + "\n(parse error in stream)\n");
+        setLog((p) => p + `\n${t("dashboard.parseError")}\n`);
       }
     };
     es.onerror = () => {
@@ -167,7 +170,7 @@ export function Dashboard({
       freshEsRef.current = null;
       setDefStreaming(false);
       setBusy(null);
-      setLog((p) => p + "\n(Stream ended or disconnected.)\n");
+      setLog((p) => p + `\n${t("dashboard.streamEnded")}\n`);
     };
   };
 
@@ -203,14 +206,14 @@ export function Dashboard({
       if (j.ok) {
         setSvcBanner({
           ok: true,
-          text: `Service command succeeded.`,
+          text: t("dashboard.serviceSucceeded"),
         });
         [0, 1500, 3000, 5000, 8000, 12000, 20000].forEach((ms) =>
           window.setTimeout(() => void onRefresh(true), ms),
         );
       } else {
         const detail = [j.error, j.hint].filter(Boolean).join("\n\n");
-        setSvcBanner({ ok: false, text: detail || "Start/stop failed (see log below)." });
+        setSvcBanner({ ok: false, text: detail || t("dashboard.startStopFailed") });
         void onRefresh(true);
       }
     } catch (e) {
@@ -233,9 +236,9 @@ export function Dashboard({
       });
       const j = (await r.json()) as { ok?: boolean; detail?: string };
       if (j.ok) {
-        setSvcBanner({ ok: true, text: `Firewall ${action === "on" ? "enabled" : "disabled"}.` });
+        setSvcBanner({ ok: true, text: action === "on" ? t("dashboard.firewallOn") : t("dashboard.firewallOff") });
       } else {
-        setSvcBanner({ ok: false, text: j.detail || "Firewall command failed." });
+        setSvcBanner({ ok: false, text: j.detail || t("dashboard.firewallFailed") });
       }
       void onRefresh(true);
       window.setTimeout(() => void onRefresh(true), 1500);
@@ -260,7 +263,7 @@ export function Dashboard({
       if (j.ok) {
         void onRefresh(true);
       } else {
-        setSvcBanner({ ok: false, text: j.error || (next ? "Could not turn on real-time protection" : "Could not turn off real-time protection") });
+        setSvcBanner({ ok: false, text: j.error || (next ? t("dashboard.rtOnFail") : t("dashboard.rtOffFail")) });
       }
     } catch (e) {
       setSvcBanner({ ok: false, text: String(e) });
@@ -284,14 +287,14 @@ export function Dashboard({
 
   const daemonPillState: "ok" | "wait" = daemonResponding ? "ok" : "wait";
   const daemonPillLabel = daemonResponding
-    ? "on / responding"
+    ? t("dashboard.daemonOnResponding")
     : serviceRunning
-      ? "service on, daemon not answering yet"
-      : "off or not responding";
+      ? t("dashboard.daemonServiceStarting")
+      : t("dashboard.daemonOff");
   const daemonPillTitle = [
     daemonPillLabel,
     c?.pingMethod,
-    c?.pingError && !daemonResponding ? `Error: ${c.pingError}` : "",
+    c?.pingError && !daemonResponding ? `${t("dashboard.errorPrefix")} ${c.pingError}` : "",
   ]
     .filter(Boolean)
     .join(" — ");
@@ -307,7 +310,7 @@ export function Dashboard({
   const firstProblem = problems[0];
   const heroFix =
     firstProblem?.id === "install"
-      ? { label: "Open Setup", onFix: () => onNavigate("auto-install") }
+      ? { label: t("dashboard.openSetup"), onFix: () => onNavigate("auto-install") }
       : null;
   const protectedNow = problems.length === 0;
 
@@ -317,7 +320,7 @@ export function Dashboard({
         <div className="card-loading">
           <p className="hint">
             <span className="spinner-inline" aria-hidden />
-            Checking your system…
+            {t("dashboard.checking")}
           </p>
           <div className="skeleton-block" aria-hidden />
         </div>
@@ -328,11 +331,9 @@ export function Dashboard({
             <div className={`hero-shield ${protectedNow ? "ok" : "warn"}`} aria-hidden>
               {protectedNow ? <ShieldCheck size={44} strokeWidth={1.6} /> : <ShieldAlert size={44} strokeWidth={1.6} />}
             </div>
-            <h2 className="hero-title">{protectedNow ? "You're protected" : "Attention needed"}</h2>
+            <h2 className="hero-title">{protectedNow ? t("dashboard.protected") : t("dashboard.attention")}</h2>
             <p className="hero-sub">
-              {protectedNow
-                ? "Everything is running. Scans and real-time protection are active."
-                : firstProblem.text}
+              {protectedNow ? t("dashboard.protectedSub") : firstProblem.text}
             </p>
             <div className="hero-actions">
               <button
@@ -340,7 +341,7 @@ export function Dashboard({
                 className="btn btn-primary hero-scan-btn"
                 onClick={() => onNavigate("scan")}
               >
-                <ScanLine size={17} aria-hidden /> Scan now
+                <ScanLine size={17} aria-hidden /> {t("dashboard.scanNow")}
               </button>
               {heroFix && (
                 <button
@@ -360,7 +361,7 @@ export function Dashboard({
           {(svcBusy || busy) && (
             <p className="hint dash-busy-hint">
               <span className="spinner-inline" aria-hidden />
-              {svcBusy ? "Running command…" : busy}
+              {svcBusy ? t("dashboard.runningCommand") : busy}
             </p>
           )}
 
@@ -370,14 +371,14 @@ export function Dashboard({
                 <Activity size={18} strokeWidth={1.8} />
               </span>
               <div className="feature-text">
-                <strong>Real-time protection</strong>
-                <span>Scans new and changed files the moment they appear</span>
+                <strong>{t("dashboard.realTime")}</strong>
+                <span>{t("dashboard.realTimeHint")}</span>
               </div>
               <Toggle
                 checked={rtRunning}
                 disabled={anyBusy || !installed}
                 onChange={(next) => void setRealtime(next)}
-                ariaLabel="Real-time protection"
+                ariaLabel={t("dashboard.realTime")}
               />
             </div>
 
@@ -386,18 +387,16 @@ export function Dashboard({
                 <Flame size={18} strokeWidth={1.8} />
               </span>
               <div className="feature-text">
-                <strong>Firewall</strong>
+                <strong>{t("dashboard.firewall")}</strong>
                 <span>
-                  {fwUnknown
-                    ? "State unknown on this system"
-                    : "Blocks unwanted incoming connections"}
+                  {fwUnknown ? t("dashboard.firewallUnknown") : t("dashboard.firewallBlock")}
                 </span>
               </div>
               <Toggle
                 checked={fwOk}
                 disabled={anyBusy || fwUnknown}
                 onChange={(next) => void firewallAction(next ? "on" : "off")}
-                ariaLabel="Firewall"
+                ariaLabel={t("dashboard.firewall")}
               />
             </div>
 
@@ -406,20 +405,20 @@ export function Dashboard({
                 <Server size={18} strokeWidth={1.8} />
               </span>
               <div className="feature-text">
-                <strong>Scanner engine (clamd)</strong>
+                <strong>{t("dashboard.engine")}</strong>
                 <span>
                   {daemonResponding
-                    ? "Background daemon used by scheduled scans"
+                    ? t("dashboard.engineHintOn")
                     : serviceRunning
-                      ? "Starting up — loading virus signatures…"
-                      : "Off. Only scheduled scans need it; manual and real-time scans still work"}
+                      ? t("dashboard.engineHintStarting")
+                      : t("dashboard.engineHintOff")}
                 </span>
               </div>
               <Toggle
                 checked={daemonRunning}
                 disabled={anyBusy || !installed}
                 onChange={(next) => void clamdServiceAction(next ? "start" : "stop")}
-                ariaLabel="Scanner engine"
+                ariaLabel={t("dashboard.engine")}
               />
             </div>
 
@@ -428,8 +427,8 @@ export function Dashboard({
                 <Database size={18} strokeWidth={1.8} />
               </span>
               <div className="feature-text">
-                <strong>Virus definitions</strong>
-                <span>Keep threat signatures up to date</span>
+                <strong>{t("dashboard.definitions")}</strong>
+                <span>{t("dashboard.definitionsHint")}</span>
               </div>
               <button
                 type="button"
@@ -437,7 +436,7 @@ export function Dashboard({
                 disabled={anyBusy || !installed}
                 onClick={runFreshclam}
               >
-                <Download size={13} aria-hidden /> Update
+                <Download size={13} aria-hidden /> {t("dashboard.update")}
               </button>
             </div>
           </div>
@@ -446,7 +445,7 @@ export function Dashboard({
             <div className="scan-progress-wrap fade-in">
               <div className="scan-progress-meta">
                 <span><strong>{defProgress}%</strong></span>
-                <span>Updating definitions…</span>
+                <span>{t("dashboard.updatingDefs")}</span>
               </div>
               <div className="scan-progress-track">
                 <div className="scan-progress-fill" style={{ width: `${defProgress}%` }} />
@@ -455,25 +454,25 @@ export function Dashboard({
           )}
 
           <details className="advanced dash-advanced">
-            <summary>Advanced</summary>
+            <summary>{t("dashboard.advanced")}</summary>
 
             <div className="status-grid dash-advanced-pills">
               <StatusPill
                 state={c?.freshclamInstalled ? "ok" : "bad"}
-                label="Definitions"
+                label={t("dashboard.definitionsPill")}
                 detail="freshclam"
                 onOpen={() => onNavigate("auto-install")}
               />
               <StatusPill
                 state={c?.clamdscanInstalled ? "ok" : "bad"}
-                label="Scanner"
+                label={t("dashboard.scannerPill")}
                 detail="clamdscan"
                 onOpen={() => onNavigate("auto-install")}
               />
               <StatusPill
                 state={daemonPillState}
-                label="Daemon"
-                detail={daemonResponding ? "online" : "offline"}
+                label={t("dashboard.daemonPill")}
+                detail={daemonResponding ? t("common.online") : t("common.offline")}
                 title={daemonPillTitle || undefined}
               />
               <StatusPill
@@ -486,7 +485,7 @@ export function Dashboard({
               />
             </div>
 
-            <p className="section-label">Scanner engine (clamd)</p>
+            <p className="section-label">{t("dashboard.engine")}</p>
             <div className="action-grid dash-advanced-actions">
               {daemonRunning ? (
                 <button
@@ -495,7 +494,7 @@ export function Dashboard({
                   disabled={anyBusy}
                   onClick={() => void clamdServiceAction("stop")}
                 >
-                  <Square size={14} aria-hidden /> Stop
+                  <Square size={14} aria-hidden /> {t("common.stop")}
                 </button>
               ) : (
                 <button
@@ -504,7 +503,7 @@ export function Dashboard({
                   disabled={anyBusy}
                   onClick={() => void clamdServiceAction("start")}
                 >
-                  <Play size={14} aria-hidden /> Start
+                  <Play size={14} aria-hidden /> {t("common.start")}
                 </button>
               )}
               <button
@@ -513,7 +512,7 @@ export function Dashboard({
                 disabled={anyBusy}
                 onClick={() => void clamdServiceAction("restart")}
               >
-                <RotateCw size={14} aria-hidden /> Restart
+                <RotateCw size={14} aria-hidden /> {t("common.restart")}
               </button>
               <button
                 type="button"
@@ -521,7 +520,7 @@ export function Dashboard({
                 disabled={!!busy || defStreaming}
                 onClick={() => void onRefresh(true)}
               >
-                <RefreshCw size={14} aria-hidden /> Refresh status
+                <RefreshCw size={14} aria-hidden /> {t("common.refreshStatus")}
               </button>
             </div>
 

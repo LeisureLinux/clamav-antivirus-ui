@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import { FolderOpen, HardDrive, Play, Search } from "lucide-react";
 import { api } from "../api";
 import { Banner } from "../components";
@@ -16,16 +18,17 @@ function formatScanEta(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return "";
   const s = Math.round(seconds);
   if (s <= 0) return "";
-  if (s < 120) return `~${s}s remaining`;
+  if (s < 120) return i18n.t("scan.etaSeconds", { s });
   const m = Math.floor(s / 60);
   const rs = s % 60;
-  if (m < 120) return `~${m}m ${rs}s remaining`;
+  if (m < 120) return i18n.t("scan.etaMinutes", { m, rs });
   const h = Math.floor(m / 60);
   const rm = m % 60;
-  return `~${h}h ${rm}m remaining`;
+  return i18n.t("scan.etaHours", { h, rm });
 }
 
 function ScanLogViewer({ lines, running }: { lines: ScanLine[]; running: boolean }) {
+  const { t } = useTranslation();
   const logRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
 
@@ -47,7 +50,7 @@ function ScanLogViewer({ lines, running }: { lines: ScanLine[]; running: boolean
   return (
     <div className="scan-log-viewer" ref={logRef} onScroll={handleScroll}>
       {lines.length === 0 && running && (
-        <div className="scan-log-line scan-log-info">Waiting for scanner output...</div>
+        <div className="scan-log-line scan-log-info">{t("scan.waitingOutput")}</div>
       )}
       {lines.map((l, i) => {
         if (l.status === "info") {
@@ -64,7 +67,7 @@ function ScanLogViewer({ lines, running }: { lines: ScanLine[]; running: boolean
               ? "scan-log-skip"
               : "scan-log-ok";
         const tag =
-          l.status === "found" ? "THREAT" : l.status === "skip" ? "ERROR" : "OK";
+          l.status === "found" ? t("scan.threat") : l.status === "skip" ? t("scan.error") : t("scan.ok");
         return (
           <div key={i} className={`scan-log-line ${cls}`}>
             <span className="scan-log-tag">{tag}</span>
@@ -91,6 +94,7 @@ export function ScanPanel({
   setSession: React.Dispatch<React.SetStateAction<ScanSessionState>>;
   onRefresh: (silent?: boolean) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<ScanMode>("quick");
   const [customPath, setCustomPath] = useState(".");
   const [history, setHistory] = useState<ScanHistoryEntry[]>([]);
@@ -160,7 +164,7 @@ export function ScanPanel({
           void loadHistory();
         }
       } catch {
-        setScanErr("Invalid scan stream data");
+        setScanErr(t("scan.invalidStream"));
       }
     };
     es.onerror = () => {
@@ -176,11 +180,11 @@ export function ScanPanel({
       if (es.readyState === EventSource.CONNECTING) {
         reconnectsRef.current += 1;
         if (reconnectsRef.current <= MAX_RECONNECTS) {
-          setScanErr("Reconnecting to scan…");
+          setScanErr(t("scan.reconnecting"));
           return;
         }
       }
-      giveUp("Scan stream disconnected");
+      giveUp(t("scan.disconnected"));
     };
     return () => {
       es.close();
@@ -206,8 +210,8 @@ export function ScanPanel({
         }),
       });
       const j = (await r.json()) as { scanId?: string; error?: string };
-      if (!r.ok) throw new Error(j.error || "Scan request failed");
-      if (!j.scanId) throw new Error("No scan id returned");
+      if (!r.ok) throw new Error(j.error || t("scan.scanRequestFailed"));
+      if (!j.scanId) throw new Error(t("scan.noScanId"));
       setActiveScanId(j.scanId);
     } catch (e: unknown) {
       setPendingStart(false);
@@ -239,7 +243,7 @@ export function ScanPanel({
   const etaApprox = live?.etaConfidence === "estimate";
   const fpsText =
     live?.filesPerSecond != null && live.filesPerSecond > 0
-      ? `${live.filesPerSecond.toLocaleString()} files/s`
+      ? `${live.filesPerSecond.toLocaleString()} ${t("scan.files")}/s`
       : "";
 
   const summaryStatusCls =
@@ -262,8 +266,8 @@ export function ScanPanel({
               onClick={() => setMode("quick")}
             >
               <span className="scan-mode-icon"><Search size={22} strokeWidth={1.8} aria-hidden /></span>
-              <strong>Standard</strong>
-              <span className="scan-mode-hint">Common user folders</span>
+              <strong>{t("scan.standard")}</strong>
+              <span className="scan-mode-hint">{t("scan.standardHint")}</span>
             </button>
             <button
               type="button"
@@ -271,8 +275,8 @@ export function ScanPanel({
               onClick={() => setMode("full")}
             >
               <span className="scan-mode-icon"><HardDrive size={22} strokeWidth={1.8} aria-hidden /></span>
-              <strong>Full system</strong>
-              <span className="scan-mode-hint">Entire disk</span>
+              <strong>{t("scan.fullSystem")}</strong>
+              <span className="scan-mode-hint">{t("scan.fullHint")}</span>
             </button>
             <button
               type="button"
@@ -280,8 +284,8 @@ export function ScanPanel({
               onClick={() => setMode("custom")}
             >
               <span className="scan-mode-icon"><FolderOpen size={22} strokeWidth={1.8} aria-hidden /></span>
-              <strong>Custom</strong>
-              <span className="scan-mode-hint">Pick a folder</span>
+              <strong>{t("scan.custom")}</strong>
+              <span className="scan-mode-hint">{t("scan.customHint")}</span>
             </button>
           </div>
 
@@ -298,14 +302,14 @@ export function ScanPanel({
                 type="text"
                 value={customPath}
                 onChange={(e) => setCustomPath(e.target.value)}
-                placeholder="/path/to/folder"
+                placeholder={t("scan.pathPlaceholder")}
               />
             </div>
           )}
 
           {mode === "full" && (
             <div className="warning-banner" role="status">
-              Scans the entire disk — may be slow and hit permission errors.
+              {t("scan.fullWarning")}
             </div>
           )}
         </div>
@@ -321,19 +325,19 @@ export function ScanPanel({
             {pendingStart ? (
               <>
                 <span className="spinner-inline" aria-hidden />
-                Starting…
+                {t("scan.starting")}
               </>
             ) : (
               <>
                 <Play size={14} aria-hidden />
-                {mode === "quick" ? "Standard" : mode === "full" ? "Full system" : "Custom"} scan
+                {mode === "quick" ? t("scan.standard") : mode === "full" ? t("scan.fullSystem") : t("scan.custom")} {t("scan.startScan")}
               </>
             )}
           </button>
         )}
         {running && (
           <button type="button" className="btn btn-danger" onClick={cancelScan} disabled={!activeScanId}>
-            Cancel scan
+            {t("scan.cancelScan")}
           </button>
         )}
         {finished && (
@@ -342,7 +346,7 @@ export function ScanPanel({
             className="btn btn-primary"
             onClick={() => setSession(EMPTY_SCAN_SESSION)}
           >
-            New scan
+            {t("scan.newScan")}
           </button>
         )}
       </div>
@@ -354,19 +358,19 @@ export function ScanPanel({
               <span>
                 <strong>{finished && live?.status === "completed" ? 100 : progress}%</strong>
                 {!live?.progressExact && running && live?.status === "running" && (
-                  <span className="scan-progress-badge">estimate</span>
+                  <span className="scan-progress-badge">{t("scan.estimate")}</span>
                 )}
               </span>
               <span>
                 {live?.progressExact && live.totalFiles != null
-                  ? `${live.filesScanned.toLocaleString()} / ${live.totalFiles.toLocaleString()} files`
-                  : `${(live?.filesScanned ?? 0).toLocaleString()} files scanned`}
+                  ? `${live.filesScanned.toLocaleString()} / ${live.totalFiles.toLocaleString()} ${t("scan.files")}`
+                  : `${(live?.filesScanned ?? 0).toLocaleString()} ${t("scan.filesScanned")}`}
                 {(live?.infectedCount ?? 0) > 0 && (
                   <>
                     {" "}
                     ·{" "}
                     <span className="scan-threat-count">
-                      {live!.infectedCount} threat{live!.infectedCount !== 1 ? "s" : ""}
+                      {live!.infectedCount} {t("scan.threatMany")}
                     </span>
                   </>
                 )}
@@ -376,14 +380,14 @@ export function ScanPanel({
               {etaText && (
                 <span>
                   {etaText}
-                  {etaApprox ? " (approx.)" : ""}
+                  {etaApprox ? ` ${t("scan.approx")}` : ""}
                 </span>
               )}
               {fpsText && (
                 <span className="scan-progress-fps">{fpsText}</span>
               )}
               {indeterminate && !etaText && running && (
-                <span className="scan-progress-sub-muted">Calibrating speed and ETA…</span>
+                <span className="scan-progress-sub-muted">{t("scan.calibrating")}</span>
               )}
             </div>
           </div>
@@ -399,15 +403,15 @@ export function ScanPanel({
       {finished && live && (
         <div className={`scan-summary-banner ${summaryStatusCls}`}>
           {live.status === "completed" && live.infectedCount === 0 && (
-            <>No threats found. {live.filesScanned.toLocaleString()} files scanned.</>
+            <>{t("scan.clean", { count: live.filesScanned.toLocaleString() })}</>
           )}
           {live.status === "completed" && live.infectedCount > 0 && (
-            <>{live.infectedCount} threat{live.infectedCount !== 1 ? "s" : ""} quarantined. {live.filesScanned.toLocaleString()} files scanned.</>
+            <>{t("scan.infected", { count: live.infectedCount, files: live.filesScanned.toLocaleString() })}</>
           )}
           {live.status === "error" && (
-            <>{live.spawnError || `Scan failed (exit code ${live.exitCode}).`}</>
+            <>{live.spawnError || t("scan.scanFailed", { code: live.exitCode })}</>
           )}
-          {live.status === "cancelled" && <>Scan cancelled.</>}
+          {live.status === "cancelled" && <>{t("scan.cancelled")}</>}
         </div>
       )}
 
@@ -415,7 +419,7 @@ export function ScanPanel({
 
       {live?.findings && live.findings.length > 0 && !running && (
         <details className="advanced" open>
-          <summary>Threat details ({live.findings.length})</summary>
+          <summary>{t("scan.threatDetails", { count: live.findings.length })}</summary>
           <pre className="log-box log-box-short">
             {live.findings.join("\n")}
           </pre>
@@ -424,7 +428,7 @@ export function ScanPanel({
 
       {history.length > 0 && !running && (
         <>
-          <p className="section-label section-gap">Recent scans</p>
+          <p className="section-label section-gap">{t("scan.recentScans")}</p>
           <ul className="history-list">
             {history.map((h) => (
               <li key={`${h.id}-${h.endedAt}`} className="history-item">
@@ -432,7 +436,7 @@ export function ScanPanel({
                   {new Date(h.endedAt).toLocaleString()} · {h.mode} · {h.targetLabel} ·{" "}
                   <strong>{h.status}</strong>
                   {h.infectedCount > 0 && (
-                    <span className="scan-threat-count"> · {h.infectedCount} infected</span>
+                    <span className="scan-threat-count"> · {h.infectedCount} {t("scan.infectedCount")}</span>
                   )}
                 </div>
               </li>

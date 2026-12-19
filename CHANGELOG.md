@@ -10,6 +10,20 @@ project follows semantic versioning.
 
 _Nothing yet — additions accumulate here for the next release._
 
+## [2.3.0] - 2026-12-19
+
+### Added
+- **Simplified Chinese (zh-CN) UI** via `i18next` + `react-i18next`. All UI
+copy is extracted to locale JSON files (`client/src/i18n/locales/`). The app
+follows the browser language by default and offers a `system` / `en` /
+`zh-CN` switch under **Settings → Language** (persisted in `localStorage`).
+- `scripts/i18n-parity.test.mjs` guards en/zh-CN key parity and empty
+  translations in CI.
+
+### Changed
+- Fork-localized as `LeisureLinux/clamav-antivirus-ui`; the UI title and
+  document language tag now follow the active locale.
+
 ## [2.2.0] - 2026-09-02
 
 ### Fixed

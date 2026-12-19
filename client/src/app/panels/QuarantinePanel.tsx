@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import { api } from "../api";
 import { Banner, EmptyState } from "../components";
@@ -11,6 +12,7 @@ function formatBytes(b: number): string {
 }
 
 export function QuarantinePanel() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<QuarantineItem[]>([]);
   const [dir, setDir] = useState("");
   const [loading, setLoading] = useState(true);
@@ -47,10 +49,10 @@ export function QuarantinePanel() {
       });
       const j = (await r.json()) as { ok?: boolean; error?: string };
       if (j.ok) {
-        setMsg({ ok: true, text: `Deleted ${name}` });
+        setMsg({ ok: true, text: t("quarantine.deleted", { name }) });
         void load();
       } else {
-        setMsg({ ok: false, text: j.error || "Delete failed" });
+        setMsg({ ok: false, text: j.error || t("quarantine.deleteFailed") });
       }
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -73,7 +75,7 @@ export function QuarantinePanel() {
         setMsg({ ok: true, text: `Restored ${name} to ${j.restoredTo}` });
         void load();
       } else {
-        setMsg({ ok: false, text: j.error || "Restore failed" });
+        setMsg({ ok: false, text: j.error || t("quarantine.restoreFailed") });
       }
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -83,7 +85,7 @@ export function QuarantinePanel() {
   };
 
   const deleteAll = async () => {
-    if (!confirm("Permanently delete all quarantined files? This cannot be undone.")) return;
+    if (!confirm(t("quarantine.confirmDeleteAll"))) return;
     setBusy("__all__");
     setMsg(null);
     try {
@@ -94,10 +96,10 @@ export function QuarantinePanel() {
       });
       const j = (await r.json()) as { ok?: boolean; deleted?: number; error?: string };
       if (j.ok) {
-        setMsg({ ok: true, text: `Deleted ${j.deleted} file${j.deleted !== 1 ? "s" : ""}` });
+        setMsg({ ok: true, text: t("quarantine.deletedFiles", { count: j.deleted }) });
         void load();
       } else {
-        setMsg({ ok: false, text: j.error || "Delete all failed" });
+        setMsg({ ok: false, text: j.error || t("quarantine.deleteAllFailed") });
       }
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -109,11 +111,11 @@ export function QuarantinePanel() {
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        Infected files are moved here automatically. Delete or restore as needed.
+        {t("quarantine.intro")}
         {dir && (
           <>
             <br />
-            Quarantine folder: <code>{dir}</code>
+            {t("quarantine.folder")} <code>{dir}</code>
           </>
         )}
       </p>
@@ -122,7 +124,7 @@ export function QuarantinePanel() {
 
       <div className="action-grid quarantine-actions">
         <button type="button" className="btn btn-ghost" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={14} aria-hidden /> Refresh
+          <RefreshCw size={14} aria-hidden /> {t("common.refresh")}
         </button>
         {items.length > 0 && (
           <button
@@ -131,16 +133,16 @@ export function QuarantinePanel() {
             onClick={() => void deleteAll()}
             disabled={!!busy}
           >
-            Delete all ({items.length})
+            {t("quarantine.deleteAll", { count: items.length })}
           </button>
         )}
       </div>
 
-      {loading && <p className="hint"><span className="spinner-inline" aria-hidden /> Loading…</p>}
+      {loading && <p className="hint"><span className="spinner-inline" aria-hidden /> {t("common.loading")}</p>}
 
       {!loading && items.length === 0 && (
-        <EmptyState icon={ShieldCheck} title="Quarantine is empty">
-          Threats found by scans or real-time monitoring are moved here automatically.
+        <EmptyState icon={ShieldCheck} title={t("quarantine.empty")}>
+          {t("quarantine.emptyHint")}
         </EmptyState>
       )}
 
@@ -160,18 +162,18 @@ export function QuarantinePanel() {
                   className="btn btn-ghost btn-sm"
                   disabled={!!busy}
                   onClick={() => void restoreItem(item.name)}
-                  title="Restore to Desktop (use only if false positive)"
+                  title={t("quarantine.restoreTitle")}
                 >
-                  Restore
+                  {t("common.restore")}
                 </button>
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
                   disabled={!!busy}
                   onClick={() => void deleteItem(item.name)}
-                  title="Permanently delete this file"
+                  title={t("quarantine.deleteTitle")}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               </div>
             </div>

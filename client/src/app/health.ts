@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import type { Health } from "./types";
 
 export type ProtectionProblem = {
@@ -20,22 +21,22 @@ export function protectionProblems(health: Health | null): ProtectionProblem[] {
   if (!installed) {
     problems.push({
       id: "install",
-      text: "ClamAV is not installed on this computer.",
-      short: "ClamAV is not installed",
+      text: i18n.t("health.installText"),
+      short: i18n.t("health.installShort"),
     });
   }
   if (installed && !health.realtimeMonitor?.running) {
     problems.push({
       id: "realtime",
-      text: "Real-time protection is turned off.",
-      short: "Real-time protection is off",
+      text: i18n.t("health.realtimeText"),
+      short: i18n.t("health.realtimeShort"),
     });
   }
   if (health.firewall?.active === false) {
     problems.push({
       id: "firewall",
-      text: "The system firewall is turned off.",
-      short: "Firewall is off",
+      text: i18n.t("health.firewallText"),
+      short: i18n.t("health.firewallShort"),
     });
   }
   return problems;

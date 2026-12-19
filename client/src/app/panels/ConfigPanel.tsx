@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { applyGuidedValues, guideFieldsFor, parseGuidedValues, type GuideField } from "../../clamavConfigGuide";
 
@@ -14,6 +15,7 @@ function GuidedFieldInput({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { t } = useTranslation();
   const opts = field.options ?? [];
   const hasOptions = opts.length > 0;
   const isPreset = hasOptions && opts.includes(value);
@@ -63,20 +65,20 @@ function GuidedFieldInput({
         onChange={(e) => handleSelect(e.target.value)}
         className="guided-select"
       >
-        <option value={EMPTY_SENTINEL}>— not set —</option>
+        <option value={EMPTY_SENTINEL}>{t("common.notSet")}</option>
         {opts.map((o) => (
           <option key={o} value={o}>
             {o}
           </option>
         ))}
-        <option value={CUSTOM_SENTINEL}>Custom…</option>
+        <option value={CUSTOM_SENTINEL}>{t("common.custom")}</option>
       </select>
       {customMode && (
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Enter custom value…"
+          placeholder={t("common.enterCustom")}
           spellCheck={false}
           className="guided-custom-input"
           autoFocus
@@ -87,6 +89,7 @@ function GuidedFieldInput({
 }
 
 export function ConfigPanel() {
+  const { t } = useTranslation();
   const [which, setWhich] = useState<"clamd" | "freshclam">("clamd");
   const [content, setContent] = useState("");
   const [guidedValues, setGuidedValues] = useState<Record<string, string>>({});
@@ -143,7 +146,7 @@ export function ConfigPanel() {
       if (!r.ok) throw new Error(await r.text());
       setContent(bodyContent);
       setGuidedValues(parseGuidedValues(bodyContent, fields));
-      setMsg("Saved. Restart the daemon from the Dashboard to apply changes.");
+      setMsg(t("config.saved"));
     } catch (e) {
       setMsg(String(e));
     } finally {
@@ -154,7 +157,7 @@ export function ConfigPanel() {
   const resetToDefaults = async () => {
     if (
       !window.confirm(
-        "Reset both config files to defaults? .bak backups are created automatically.",
+        t("config.resetConfirm"),
       )
     ) {
       return;
@@ -170,7 +173,7 @@ export function ConfigPanel() {
       if (!r.ok) throw new Error(await r.text());
       await load();
       setEditorMode("raw");
-      setMsg("Reset complete. Review paths, then restart the daemon.");
+      setMsg(t("config.resetDone"));
     } catch (e) {
       setMsg(String(e));
     } finally {
@@ -181,10 +184,10 @@ export function ConfigPanel() {
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        Edit ClamAV settings. Each save creates a <code>.bak</code> backup.
+        {t("config.intro")}
       </p>
 
-      <div className="segmented" role="tablist" aria-label="Config file">
+      <div className="segmented" role="tablist" aria-label={t("config.configFile")}>
         <button
           type="button"
           role="tab"
@@ -205,7 +208,7 @@ export function ConfigPanel() {
         </button>
       </div>
 
-      <div className="segmented segmented-stack" role="tablist" aria-label="Editor mode">
+      <div className="segmented segmented-stack" role="tablist" aria-label={t("config.editorMode")}>
         <button
           type="button"
           role="tab"
@@ -213,7 +216,7 @@ export function ConfigPanel() {
           className={editorMode === "guided" ? "active" : ""}
           onClick={switchToGuided}
         >
-          Guided
+          {t("config.guided")}
         </button>
         <button
           type="button"
@@ -222,7 +225,7 @@ export function ConfigPanel() {
           className={editorMode === "raw" ? "active" : ""}
           onClick={switchToRaw}
         >
-          Raw file
+          {t("config.raw")}
         </button>
       </div>
 
@@ -231,18 +234,18 @@ export function ConfigPanel() {
           {loading ? (
             <>
               <span className="spinner-inline" aria-hidden />
-              Loading…
+              {t("common.loading")}
             </>
           ) : (
-            "Reload from disk"
+            t("config.reload")
           )}
         </button>
         <button type="button" className="btn btn-primary" onClick={save} disabled={loading}>
-          Save changes
+          {t("config.save")}
         </button>
         {editorMode === "raw" && (
           <button type="button" className="btn btn-danger" onClick={resetToDefaults} disabled={loading}>
-            Reset files to default
+            {t("config.reset")}
           </button>
         )}
       </div>
@@ -250,7 +253,7 @@ export function ConfigPanel() {
       {editorMode === "guided" ? (
         <>
           <p className="guided-footnote">
-            Showing frequently edited directives. Other settings remain in the file and appear in Raw mode.
+            {t("config.guidedNote")}
           </p>
           <div className="guided-stack">
             {fields.map((f) => (
@@ -268,7 +271,7 @@ export function ConfigPanel() {
         </>
       ) : (
         <>
-          <label htmlFor="cfg">Full file (exactly as on disk after merge)</label>
+          <label htmlFor="cfg">{t("config.fullFile")}</label>
           <textarea id="cfg" value={content} onChange={(e) => setContent(e.target.value)} spellCheck={false} />
         </>
       )}

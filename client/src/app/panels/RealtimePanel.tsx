@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { EyeOff, Play, RefreshCw, Square } from "lucide-react";
 import { api } from "../api";
 import { Banner, EmptyState } from "../components";
@@ -11,6 +12,7 @@ export function RealtimePanel({
   health: Health | null;
   onRefresh: (silent?: boolean) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState<RtEvent[]>([]);
   const [status, setStatus] = useState(health?.realtimeMonitor ?? null);
@@ -92,11 +94,11 @@ export function RealtimePanel({
       const r = await api("/api/realtime/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const j = await r.json();
       if (j.ok) {
-        setMsg({ ok: true, text: `Monitoring started (${j.method})` });
+        setMsg({ ok: true, text: t("realtime.started", { method: t(`realtime.method${j.method === "fswatch" ? "Fswatch" : j.method === "inotifywait" ? "Inotify" : "Node"}`) }) });
         void fetchStatus();
         void onRefresh(true);
       } else {
-        setMsg({ ok: false, text: j.error || "Failed to start" });
+        setMsg({ ok: false, text: j.error || t("realtime.startFailed") });
       }
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -112,13 +114,13 @@ export function RealtimePanel({
       const r = await api("/api/realtime/stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const j = await r.json();
       if (j.ok) {
-        setMsg({ ok: true, text: "Monitoring stopped" });
+        setMsg({ ok: true, text: t("realtime.stopped") });
         esRef.current?.close();
         esRef.current = null;
         void fetchStatus();
         void onRefresh(true);
       } else {
-        setMsg({ ok: false, text: j.error || "Failed to stop" });
+        setMsg({ ok: false, text: j.error || t("realtime.stopFailed") });
       }
     } catch (e) {
       setMsg({ ok: false, text: String(e) });
@@ -130,32 +132,31 @@ export function RealtimePanel({
   const running = status?.running ?? false;
   const method = status?.method ?? null;
   const methodLabel: Record<string, string> = {
-    fswatch: "macOS fswatch (ESF)",
-    inotifywait: "Linux inotifywait",
-    "node-fswatch": "Node.js fs.watch",
+    fswatch: t("realtime.methodFswatch"),
+    inotifywait: t("realtime.methodInotify"),
+    "node-fswatch": t("realtime.methodNode"),
   };
 
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        Watches your key folders for new or changed files and scans them instantly with ClamAV.
-        Threats are auto-quarantined.
+        {t("realtime.intro")}
       </p>
 
       <div className="rt-status-row">
         <span className={`status-pill ${running ? "ok" : "wait"}`}>
           <span className="dot" aria-hidden />
-          {running ? "Active" : "Inactive"}
+          {running ? t("realtime.active") : t("realtime.inactive")}
           {method && running && <span className="status-pill-muted">{methodLabel[method] ?? method}</span>}
         </span>
         {running && status && (
           <>
-            <span className="rt-stat">{status.filesScanned.toLocaleString()} scanned</span>
+            <span className="rt-stat">{status.filesScanned.toLocaleString()} {t("realtime.scanned")}</span>
             <span className={`rt-stat ${status.threatsFound > 0 ? "rt-stat-threat" : ""}`}>
-              {status.threatsFound} threat{status.threatsFound !== 1 ? "s" : ""}
+              {status.threatsFound} {t("scan.threatMany")}
             </span>
             {status.startedAt && (
-              <span className="rt-stat rt-stat-muted">since {new Date(status.startedAt).toLocaleTimeString()}</span>
+              <span className="rt-stat rt-stat-muted">{t("realtime.since")} {new Date(status.startedAt).toLocaleTimeString()}</span>
             )}
           </>
         )}
@@ -173,28 +174,28 @@ export function RealtimePanel({
             {busy ? (
               <>
                 <span className="spinner-inline" aria-hidden />
-                Starting…
+                {t("scan.starting")}
               </>
             ) : (
               <>
-                <Play size={14} aria-hidden /> Start monitoring
+                <Play size={14} aria-hidden /> {t("realtime.start")}
               </>
             )}
           </button>
         )}
         {running && (
           <button type="button" className="btn btn-danger" onClick={stopMonitor} disabled={busy}>
-            <Square size={14} aria-hidden /> Stop monitoring
+            <Square size={14} aria-hidden /> {t("realtime.stop")}
           </button>
         )}
         <button type="button" className="btn btn-ghost" onClick={() => void fetchStatus()} disabled={busy}>
-          <RefreshCw size={14} aria-hidden /> Refresh
+          <RefreshCw size={14} aria-hidden /> {t("realtime.refresh")}
         </button>
       </div>
 
       {running && status?.watchedDirs && status.watchedDirs.length > 0 && (
         <details className="help-section rt-dirs-section">
-          <summary>Watched folders ({status.watchedDirs.length})</summary>
+          <summary>{t("realtime.watchedFolders", { count: status.watchedDirs.length })}</summary>
           <div className="help-body">
             <div className="rt-dirs-list">
               {status.watchedDirs.map((d) => (
@@ -206,15 +207,15 @@ export function RealtimePanel({
       )}
 
       {!running && events.length === 0 && (
-        <EmptyState icon={EyeOff} title="Monitoring is off">
-          Start monitoring to watch your folders and see live scan events here.
+        <EmptyState icon={EyeOff} title={t("realtime.off")}>
+          {t("realtime.offHint")}
         </EmptyState>
       )}
 
       {(events.length > 0 || running) && (
         <div className="rt-log" ref={logRef} onScroll={handleScroll}>
           {events.length === 0 && running && (
-            <div className="scan-log-line scan-log-info">Waiting for file events…</div>
+            <div className="scan-log-line scan-log-info">{t("realtime.waiting")}</div>
           )}
           {events.map((evt, i) => {
             if (evt.status === "info") {
@@ -226,10 +227,10 @@ export function RealtimePanel({
               : evt.status === "scanning" ? "scan-log-info"
               : "scan-log-ok";
             const tag =
-              evt.status === "threat" ? "THREAT"
-              : evt.status === "error" ? "ERROR"
-              : evt.status === "scanning" ? "SCAN"
-              : "OK";
+              evt.status === "threat" ? t("realtime.threat")
+              : evt.status === "error" ? t("realtime.error")
+              : evt.status === "scanning" ? t("realtime.scanning")
+              : t("realtime.ok");
             const fname = evt.file ? evt.file.split("/").pop() || evt.file : "";
             return (
               <div key={i} className={`scan-log-line ${cls}`} title={evt.file || undefined}>

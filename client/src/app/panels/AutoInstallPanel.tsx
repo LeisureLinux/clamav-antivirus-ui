@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import { api } from "../api";
 import { TerminalOutputPanel } from "../components";
 import type { Health, InstallStatus, TerminalLogEntry } from "../types";
@@ -14,19 +16,12 @@ async function fetchInstallStatus(): Promise<InstallStatus | null> {
 }
 
 function autoInstallAvailabilityNote(st: InstallStatus): string {
-  if (st.canAutomate) {
-    return "";
-  }
-  if (st.platform === "darwin") {
-    return "Requires Homebrew. Install it, then reopen this tab.";
-  }
-  if (st.platform === "linux") {
-    return "Use your package manager (apt, dnf, etc.) — see commands below.";
-  }
-  if (st.platform === "win32") {
-    return "Download the installer from clamav.net/downloads.";
-  }
-  return "Install ClamAV manually, then check the Status page.";
+  const t = i18n.t;
+  if (st.canAutomate) return "";
+  if (st.platform === "darwin") return t("install.needBrew");
+  if (st.platform === "linux") return t("install.usePackageManager");
+  if (st.platform === "win32") return t("install.downloadInstaller");
+  return t("install.installManually");
 }
 
 function ManualStepList({ steps, onCopy }: { steps: { title: string; command: string }[]; onCopy: (cmd: string) => void }) {
@@ -38,7 +33,7 @@ function ManualStepList({ steps, onCopy }: { steps: { title: string; command: st
           <div className="manual-step-cmd">
             <pre className="log-box manual-step-pre">{m.command}</pre>
             <button type="button" className="btn btn-ghost manual-step-copy" onClick={() => onCopy(m.command)}>
-              Copy
+              {i18n.t("install.copy")}
             </button>
           </div>
         </li>
@@ -54,6 +49,7 @@ export function AutoInstallPanel({
   health: Health | null;
   onRefreshAll: (silent?: boolean) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [st, setSt] = useState<InstallStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,7 +92,7 @@ export function AutoInstallPanel({
   };
 
   const runFreshclam = async () => {
-    setBusy("Updating definitions…");
+    setBusy(t("install.updatingDefs"));
     setLog("");
     setCmdLogs([]);
     try {
@@ -118,18 +114,18 @@ export function AutoInstallPanel({
     try {
       await navigator.clipboard.writeText(text);
       setCmdLogs([]);
-      setLog("Copied to clipboard.");
+      setLog(t("install.copied"));
     } catch {
       setCmdLogs([]);
-      setLog("Could not copy — select the command and copy manually.");
+      setLog(t("install.copyFailed"));
     }
   };
 
   const runUninstall = async () => {
     const msg =
       st?.platform === "linux"
-        ? "Uninstall ClamAV? You may be prompted for your password."
-        : "Uninstall ClamAV and remove all files?";
+        ? t("install.uninstallConfirmLinux")
+        : t("install.uninstallConfirmOther");
     if (!window.confirm(msg)) return;
     setUninstallBusy(true);
     setLog("");
@@ -152,10 +148,10 @@ export function AutoInstallPanel({
   if (loading || !st) {
     return (
       <div className="card fade-in">
-        <p className="hint">{loading ? "Checking your system…" : "Could not load install status."}</p>
+        <p className="hint">{loading ? t("install.checking") : t("install.couldNotLoad")}</p>
         {!loading && (
           <button type="button" className="btn btn-ghost" onClick={load}>
-            Retry
+            {t("install.retry")}
           </button>
         )}
       </div>
@@ -177,38 +173,38 @@ export function AutoInstallPanel({
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        macOS with Homebrew: run all steps from this app. Other systems: see commands below.
+        {t("install.intro")}
       </p>
 
       {availabilityNote && (
         <div className="warning-banner" role="status">
-          <strong>Not available here:</strong> {availabilityNote}
+          <strong>{t("install.notAvailable")}</strong> {availabilityNote}
         </div>
       )}
 
       <div className="row install-checks">
         {st.platform === "darwin" && (
           <span className={`status-pill ${st.brew.clamavInstalled ? "ok" : "bad"}`}>
-            <span className="dot" aria-hidden /> Homebrew formula
+            <span className="dot" aria-hidden /> {t("install.formula")}
           </span>
         )}
         <span className={`status-pill ${st.paths.listenerConfigured ? "ok" : "bad"}`}>
-          <span className="dot" aria-hidden /> Daemon config (socket)
+          <span className="dot" aria-hidden /> {t("install.daemonConfig")}
         </span>
         <span className={`status-pill ${st.binaries.freshclamOk ? "ok" : "bad"}`}>
-          <span className="dot" aria-hidden /> freshclam on PATH
+          <span className="dot" aria-hidden /> {t("install.freshclamPath")}
         </span>
         <span className={`status-pill ${st.binaries.clamdscanOk ? "ok" : "bad"}`}>
-          <span className="dot" aria-hidden /> clamdscan on PATH
+          <span className="dot" aria-hidden /> {t("install.clamdscanPath")}
         </span>
         <span className={`status-pill ${health?.clamav.daemonResponding ? "ok" : "wait"}`}>
-          <span className="dot" aria-hidden /> Daemon responding
+          <span className="dot" aria-hidden /> {t("install.daemonResponding")}
         </span>
       </div>
 
       {ready && (
         <p className="hint install-ready-note">
-          ClamAV is ready. Check the <strong>Status</strong> page.
+          {t("install.ready")}
         </p>
       )}
 
@@ -218,59 +214,59 @@ export function AutoInstallPanel({
             type="button"
             className="btn btn-primary"
             disabled={!!busy || st.brew.clamavInstalled}
-            onClick={() => runStep("brew-install", "Installing ClamAV (Homebrew)…")}
+            onClick={() => runStep("brew-install", t("install.installing"))}
           >
-            {st.brew.clamavInstalled ? "ClamAV installed" : "Install ClamAV (brew)"}
+            {st.brew.clamavInstalled ? t("install.installed") : t("install.installBrew")}
           </button>
           <button
             type="button"
             className="btn btn-ghost"
             disabled={!!busy || !st.brew.clamavInstalled}
-            onClick={() => runStep("ensure-config", "Configuring daemon…")}
+            onClick={() => runStep("ensure-config", t("install.configuring"))}
           >
-            Configure daemon (folders + socket)
+            {t("install.configureDaemon")}
           </button>
           <button type="button" className="btn btn-ghost" disabled={!!busy || !st.brew.clamavInstalled} onClick={runFreshclam}>
-            Download virus definitions
+            {t("install.downloadDefs")}
           </button>
           <button
             type="button"
             className="btn btn-ghost"
             disabled={!!busy || !st.brew.clamavInstalled}
-            onClick={() => runStep("start-service", "Starting service…")}
+            onClick={() => runStep("start-service", t("install.starting"))}
           >
-            Start daemon (brew services)
+            {t("install.startDaemon")}
           </button>
           <button
             type="button"
             className="btn btn-ghost"
             disabled={!!busy || !st.brew.clamavInstalled}
-            onClick={() => runStep("fix-brew-permissions", "Fixing Homebrew ClamAV file ownership…")}
+            onClick={() => runStep("fix-brew-permissions", t("install.fixingOwnership"))}
             title="If a previous admin retry took root ownership of Cellar paths, this restores them to your user."
           >
-            Fix brew permissions
+            {t("install.fixPermissions")}
           </button>
         </div>
       )}
 
       {!st.canAutomate && st.manualSteps.length > 0 && (
         <>
-          <h3 className="install-subhead">Install commands (run in Terminal)</h3>
+          <h3 className="install-subhead">{t("install.installCommands")}</h3>
           <ManualStepList steps={st.manualSteps} onCopy={(cmd) => void copyCmd(cmd)} />
         </>
       )}
 
       {st.canAutomate && st.brew.path && (
         <p className="hint install-brew-note">
-          Homebrew: <code>{st.brew.path}</code>
+          {t("install.brewPath")} <code>{st.brew.path}</code>
           {st.brew.version ? ` · ${st.brew.version}` : ""}
           <br />
-          Config file: <code>{st.paths.clamdConf}</code>
+          {t("install.configFile")} <code>{st.paths.clamdConf}</code>
         </p>
       )}
 
-      <p className="section-label section-gap">Uninstall</p>
-      <p className="hint uninstall-note">Remove ClamAV from your system.</p>
+      <p className="section-label section-gap">{t("install.uninstall")}</p>
+      <p className="hint uninstall-note">{t("install.uninstallNote")}</p>
       {showAutomatedUninstall && (
         <div className="row uninstall-actions">
           <button
@@ -279,14 +275,14 @@ export function AutoInstallPanel({
             disabled={!!busy || uninstallBusy}
             onClick={() => void runUninstall()}
           >
-            {uninstallBusy ? "Uninstalling…" : "Uninstall ClamAV (automated)"}
+            {uninstallBusy ? t("install.uninstalling") : t("install.uninstallAuto")}
           </button>
         </div>
       )}
       {un.manualSteps.length > 0 && (
         <>
           <h3 className="install-subhead">
-            {showAutomatedUninstall ? "Or uninstall manually" : "Uninstall commands"}
+            {showAutomatedUninstall ? t("install.uninstallManual") : t("install.uninstallCommands")}
           </h3>
           <ManualStepList steps={un.manualSteps} onCopy={(cmd) => void copyCmd(cmd)} />
         </>
@@ -298,7 +294,7 @@ export function AutoInstallPanel({
 
       <div className="row install-refresh-row">
         <button type="button" className="btn btn-ghost" onClick={load} disabled={!!busy || uninstallBusy}>
-          Refresh setup checks
+          {t("install.refreshChecks")}
         </button>
       </div>
     </div>

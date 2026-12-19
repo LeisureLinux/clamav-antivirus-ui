@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AppNavigation, NAV_ITEMS, type TabId } from "./app/navigation";
 import { api } from "./app/api";
 import { EMPTY_SCAN_SESSION, type Health, type ScanSessionState } from "./app/types";
@@ -17,6 +18,7 @@ import { InstructionsPanel } from "./app/panels/InstructionsPanel";
 export type { TerminalLogEntry } from "./app/types";
 
 export default function App() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<TabId>("home");
   const [health, setHealth] = useState<Health | null>(null);
   const [loading, setLoading] = useState(true);
@@ -161,7 +163,7 @@ export default function App() {
       <AppNavigation
         activeTab={tab}
         protectionReady={protectionReady}
-        statusDetail={err ? "Can't reach the local service" : problems[0]?.short ?? null}
+        statusDetail={err ? t("app.cannotReach") : problems[0]?.short ?? null}
         loading={loading}
         onSelect={setTab}
       />
@@ -169,19 +171,19 @@ export default function App() {
         {tab !== "home" && (
           <header className="page-header">
             <div>
-              <div className="page-eyebrow">{activeTab.group}</div>
-              <h1>{activeTab.label}</h1>
-              <p>{activeTab.title}</p>
+              <div className="page-eyebrow">{t(`nav.group.${activeTab.group}`)}</div>
+              <h1>{t(`nav.${activeTab.id}.label`)}</h1>
+              <p>{t(`nav.${activeTab.id}.title`)}</p>
             </div>
           </header>
         )}
 
         {err && (
           <div className="card card-error" role="alert">
-            <h2 className="card-error-title">Cannot reach the app</h2>
+            <h2 className="card-error-title">{t("app.cannotReachApp")}</h2>
             <p className="card-error-detail">{err}</p>
             <button type="button" className="btn btn-primary card-error-retry" onClick={() => void refresh()}>
-              Try again
+              {t("app.tryAgain")}
             </button>
           </div>
         )}

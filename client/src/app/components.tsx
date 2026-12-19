@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, X, type LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { TerminalLogEntry } from "./types";
 
 export function Banner({
@@ -72,10 +73,11 @@ export function EmptyState({
 }
 
 export function TerminalOutputPanel({ logs }: { logs: TerminalLogEntry[] }) {
+  const { t } = useTranslation();
   if (!logs.length) return null;
   return (
     <div className="terminal-output-panel">
-      <p className="section-label">Terminal output (commands run)</p>
+      <p className="section-label">{t("components.terminalOutput")}</p>
       <div className="terminal-output-list">
         {logs.map((log, i) => {
           const cmdline =
@@ -86,7 +88,7 @@ export function TerminalOutputPanel({ logs }: { logs: TerminalLogEntry[] }) {
             <details key={i} className="terminal-log-block" open={i >= logs.length - 2}>
               <summary className="terminal-log-summary">
                 <span className={`terminal-exit-pill ${log.ok ? "ok" : "bad"}`}>
-                  exit {typeof log.code === "number" ? log.code : "—"}
+                  {t("components.exit")} {typeof log.code === "number" ? log.code : "—"}
                 </span>
                 <code className="terminal-cmd-line">{cmdline}</code>
                 {log.label && log.argv?.length ? <span className="terminal-log-note"> — {log.label}</span> : null}
@@ -95,18 +97,18 @@ export function TerminalOutputPanel({ logs }: { logs: TerminalLogEntry[] }) {
               <div className="terminal-streams">
                 {log.stderr ? (
                   <div className="terminal-stream">
-                    <span className="term-stream-label">stderr</span>
+                    <span className="term-stream-label">{t("components.stderr")}</span>
                     <pre className="terminal-pre">{log.stderr}</pre>
                   </div>
                 ) : null}
                 {log.stdout ? (
                   <div className="terminal-stream">
-                    <span className="term-stream-label">stdout</span>
+                    <span className="term-stream-label">{t("components.stdout")}</span>
                     <pre className="terminal-pre">{log.stdout}</pre>
                   </div>
                 ) : null}
                 {!log.stderr && !log.stdout ? (
-                  <p className="hint terminal-empty-note">(no stdout/stderr captured)</p>
+                  <p className="hint terminal-empty-note">{t("components.noOutput")}</p>
                 ) : null}
               </div>
             </details>

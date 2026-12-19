@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Globe, RotateCcw } from "lucide-react";
 import { api } from "../api";
 import { Banner, TerminalOutputPanel } from "../components";
@@ -13,6 +14,7 @@ export function DnsPanel({
   health: Health | null;
   onRefresh: (silent?: boolean) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [presets, setPresets] = useState<DnsPresetRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
@@ -55,12 +57,12 @@ export function DnsPanel({
       const tl = Array.isArray(j.terminalLogs) ? j.terminalLogs : [];
       setCmdLogs(tl);
       if (!r.ok || !j.ok) {
-        setBanner({ ok: false, text: j.error || `Request failed (${r.status})` });
+        setBanner({ ok: false, text: j.error || t("dns.requestFailed", { status: r.status }) });
         return;
       }
       setBanner({
         ok: true,
-        text: j.elevated ? "DNS updated (administrator approval was used)." : "DNS updated.",
+        text: j.elevated ? t("dns.updatedElevated") : t("dns.updated"),
       });
       await onRefresh(true);
     } catch (e) {
@@ -75,29 +77,27 @@ export function DnsPanel({
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        Switch IPv4 DNS for your active network (Wi‑Fi / Ethernet). <strong>Automatic</strong> uses your router /
-        DHCP. On macOS and Windows, changing DNS may prompt for an administrator password. Linux uses{" "}
-        <code>nmcli</code> (NetworkManager).
+        {t("dns.intro")}
       </p>
 
       {dns && !dns.supported && (
         <div className="warning-banner" role="status">
-          {dns.detail || "DNS control is not available on this system from this app."}
+          {dns.detail || t("dns.unavailable")}
         </div>
       )}
 
       {dns && dns.supported && (
         <div className="dns-current-card">
-          <p className="section-label">Current</p>
+          <p className="section-label">{t("dns.current")}</p>
           <p className="dns-current-label">{dns.displayLabel}</p>
           {dns.service && (
             <p className="hint dns-current-hint">
-              Interface / connection: <code>{dns.service}</code> · via {dns.method}
+              {t("dns.interface")} <code>{dns.service}</code> · {t("dns.via")} {dns.method}
             </p>
           )}
           {!dns.automatic && dns.servers.length > 0 && (
             <p className="hint dns-current-hint">
-              Servers: <code>{dns.servers.join(", ")}</code>
+              {t("dns.servers")} <code>{dns.servers.join(", ")}</code>
             </p>
           )}
           {dns.detail ? (
@@ -108,7 +108,7 @@ export function DnsPanel({
 
       {banner && <Banner ok={banner.ok}>{banner.text}</Banner>}
 
-      <p className="section-label section-gap">Presets</p>
+      <p className="section-label section-gap">{t("dns.presets")}</p>
       <div className="dns-preset-grid">
         {presetCards.map((p) => (
           <button
@@ -126,10 +126,10 @@ export function DnsPanel({
         ))}
       </div>
 
-      <p className="section-label section-gap">Custom IPv4</p>
+      <p className="section-label section-gap">{t("dns.customIpv4")}</p>
       <div className="dns-custom-row">
         <label className="dns-field">
-          Primary
+          {t("dns.primary")}
           <input
             type="text"
             value={customPri}
@@ -140,7 +140,7 @@ export function DnsPanel({
           />
         </label>
         <label className="dns-field">
-          Secondary (optional)
+          {t("dns.secondary")}
           <input
             type="text"
             value={customSec}
@@ -156,7 +156,7 @@ export function DnsPanel({
           disabled={busy || !dns?.supported}
           onClick={() => void apply("custom")}
         >
-          Apply custom
+          {t("dns.applyCustom")}
         </button>
       </div>
 
@@ -167,14 +167,14 @@ export function DnsPanel({
           disabled={busy || !dns?.supported}
           onClick={() => void apply("automatic")}
         >
-          <RotateCcw size={14} aria-hidden /> Reset to automatic (DHCP / router DNS)
+          <RotateCcw size={14} aria-hidden /> {t("dns.resetAuto")}
         </button>
       </div>
 
       {busy && (
         <p className="hint dns-busy-hint">
           <span className="spinner-inline" aria-hidden />
-          Applying…
+          {t("dns.applying")}
         </p>
       )}
 

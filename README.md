@@ -166,6 +166,19 @@ If the window does not appear, check **`server.log`** in the app's user-data fol
 
 If the folder name differs (older Electron builds used `clamav-antivirus-control-gui`), look under the same parent for any `clamav` / `dev.clamav.gui` directory.
 
+## Languages / 语言
+
+The UI supports **English** and **简体中文 (zh-CN)**. It follows your browser's
+language by default; you can override it in **Settings → Language**
+(`system` / `en` / `zh-CN`). The choice is stored in `localStorage`.
+
+界面支持 **English** 和 **简体中文**。默认跟随浏览器语言，也可在
+**设置 → 语言** 中切换（`system` / `en` / `zh-CN`），选择保存在 `localStorage`。
+
+i18n is built with `i18next` + `react-i18next`. Locale JSON files live in
+`client/src/i18n/locales/{en,zh-CN}.json`; `scripts/i18n-parity.test.mjs`
+keeps their key sets in sync in CI.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

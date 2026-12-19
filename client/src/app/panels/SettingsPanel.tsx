@@ -1,4 +1,6 @@
 import { RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { setLanguageSetting, type LanguageSetting, readLanguageSetting } from "../../i18n";
 import type { Health } from "../types";
 
 export function SettingsPanel({
@@ -24,35 +26,52 @@ export function SettingsPanel({
   onAutoEnsureCronDefaultsChange: (v: boolean) => void;
   onRefresh: (silent?: boolean) => void | Promise<void>;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="card fade-in">
       <p className="hint card-intro">
-        Application preferences. ClamAV engine files are edited under the <strong>Config</strong> tab.
+        {t("settings.intro")}
       </p>
 
       <div className="settings-block">
-        <p className="section-label">Connection</p>
+        <p className="section-label">{t("settings.language")}</p>
+        <label className="settings-check-row" htmlFor="language-select">
+          <select
+            id="language-select"
+            value={readLanguageSetting()}
+            onChange={(e) => setLanguageSetting(e.target.value as LanguageSetting)}
+            style={{ padding: "6px 10px", borderRadius: 6, background: "var(--surface)", color: "inherit", border: "1px solid var(--muted)" }}
+          >
+            <option value="system">{t("settings.languageSystem")}</option>
+            <option value="en">{t("settings.languageEnglish")}</option>
+            <option value="zh-CN">{t("settings.languageChinese")}</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="settings-block">
+        <p className="section-label">{t("settings.connection")}</p>
         <p className="hint settings-connection-line">
           {connectionErr ? (
-            <span className="text-danger">Cannot reach the local app server.</span>
+            <span className="text-danger">{t("settings.connectionErr")}</span>
           ) : loading && !health ? (
-            "Loading…"
+            t("common.loading")
           ) : health ? (
             <>
-              OK · definitions {health.clamav?.freshclamInstalled ? "ready" : "missing"} · daemon{" "}
-              {health.clamav?.daemonResponding ? "online" : "offline"}
+              OK · {t("settings.connection")} {health.clamav?.freshclamInstalled ? t("settings.defsReady") : t("settings.defsMissing")} · daemon{" "}
+              {health.clamav?.daemonResponding ? t("settings.daemonOnline") : t("settings.daemonOffline")}
             </>
           ) : (
             "—"
           )}
         </p>
         <button type="button" className="btn btn-primary" disabled={!!connectionErr} onClick={() => void onRefresh()}>
-          <RefreshCw size={14} aria-hidden /> Refresh status
+          <RefreshCw size={14} aria-hidden /> {t("settings.refresh")}
         </button>
       </div>
 
       <div className="settings-block">
-        <p className="section-label">Real-time folder monitor</p>
+        <p className="section-label">{t("settings.realtimeMonitor")}</p>
         <label className="settings-check-row">
           <input
             type="checkbox"
@@ -67,12 +86,12 @@ export function SettingsPanel({
               }
             }}
           />
-          <span>Start monitoring automatically when this app opens</span>
+          <span>{t("settings.startRt")}</span>
         </label>
       </div>
 
       <div className="settings-block">
-        <p className="section-label">ClamAV daemon</p>
+        <p className="section-label">{t("settings.daemon")}</p>
         <label className="settings-check-row">
           <input
             type="checkbox"
@@ -87,19 +106,13 @@ export function SettingsPanel({
               }
             }}
           />
-          <span>
-            When this app opens, try to start the ClamAV scanner engine if it is not running (same as the Scanner
-            engine switch on Status). The engine is only needed for scheduled scans.
-          </span>
+          <span>{t("settings.startDaemon")}</span>
         </label>
-        <p className="hint settings-check-note">
-          Runs once per app launch. You may be prompted for an administrator password on macOS/Linux if your setup
-          requires it.
-        </p>
+        <p className="hint settings-check-note">{t("settings.daemonNote")}</p>
       </div>
 
       <div className="settings-block">
-        <p className="section-label">Scheduled jobs (cron)</p>
+        <p className="section-label">{t("settings.cron")}</p>
         <label className="settings-check-row">
           <input
             type="checkbox"
@@ -114,18 +127,13 @@ export function SettingsPanel({
               }
             }}
           />
-          <span>
-            When this app opens, ensure the default cron jobs exist (nightly <code>freshclam</code> + weekly{" "}
-            <code>clamdscan</code> of your scan folder — same presets as the Schedules tab).
-          </span>
+          <span>{t("settings.ensureCron")}</span>
         </label>
-        <p className="hint settings-check-note">
-          <strong>macOS / Linux only.</strong> Skips jobs that are already in your crontab. Not available on Windows.
-        </p>
+        <p className="hint settings-check-note">{t("settings.cronNote")}</p>
       </div>
 
       <p className="hint settings-footnote">
-        “Open at login” will return as a native command in a future build.
+        {t("settings.footnote")}
       </p>
     </div>
   );
